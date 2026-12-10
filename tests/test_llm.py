@@ -51,3 +51,12 @@ def test_reasoning_effort_only_for_gpt_oss_and_clear_error_when_all_fail():
     with pytest.raises(LLMError, match="model not found"):
         c.chat([{"role": "user", "content": "hi"}])
     assert bodies[0]["reasoning_effort"] == "low" and "reasoning_effort" not in bodies[1]
+
+
+def test_overloaded_model_falls_through_to_lighter_model():
+    def handler(req):
+        model = __import__("json").loads(req.content)["model"]
+        return httpx.Response(503) if model == "flash" else ok("lite answered")
+
+    c = client_with(handler, [Provider("gemini", "https://x", "k", ["flash", "flash-lite"])])
+    assert c.chat([{"role": "user", "content": "hi"}]) == "lite answered"

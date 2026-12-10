@@ -98,10 +98,15 @@ class LLMClient:
                     errors.append(f"{p.name}/{model}: model not found")
                     log.warning("%s: model %r not found, trying the next one", p.name, model)
                     continue
+                if r.status_code == 429 or r.status_code >= 500:
+                    errors.append(f"{p.name}/{model}: HTTP {r.status_code}")
+                    log.warning("%s/%s busy or rate-limited (HTTP %s), trying the next model",
+                                p.name, model, r.status_code)
+                    continue  # overload is per model; a lighter model often still answers
                 if r.status_code >= 400:
                     errors.append(f"{p.name}/{model}: HTTP {r.status_code}")
                     log.warning("%s/%s: HTTP %s %s", p.name, model, r.status_code, r.text[:200])
-                    break  # rate limit or outage: try the next provider
+                    break  # bad request: try the next provider
                 content = (r.json()["choices"][0]["message"].get("content") or "").strip()
                 if content:
                     return content
