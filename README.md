@@ -2,7 +2,7 @@
 
 Ask a question about ten influential AI papers and get a short answer where **every sentence is cited down to the PDF page**. PaperLens is a production-style retrieval-augmented generation (RAG) system: hybrid search, cross-encoder reranking, citation verification, an evaluation suite, and CI/CD that rebuilds the index when the papers change.
 
-**Live demo:** https://paperlens.vercel.app · **API docs:** https://paperlens.vercel.app/docs
+**Live demo:** https://paperlens-delta.vercel.app · **API docs:** https://paperlens-delta.vercel.app/docs
 
 ![CI](https://github.com/Waheediqbal-developer/paperlens/actions/workflows/ci.yml/badge.svg)
 
@@ -28,7 +28,7 @@ flowchart LR
 **Ingestion** (`paperlens/ingest.py`)
 - Extracts text page by page with pypdf, so every chunk keeps its **page number** and nearest **section heading**.
 - Cleans the text: re-joins hyphenated words, removes running page headers and reference lists, and repairs small-caps headings that PDF extraction splits apart ("R ECURSIVE" → "RECURSIVE", "QL ORA" → "QLoRA").
-- Splits into 220-word chunks with 40-word overlap (674 chunks), and embeds them with `BAAI/bge-small-en-v1.5`.
+- Splits into 220-word chunks with 40-word overlap (677 chunks), and embeds them with `BAAI/bge-small-en-v1.5`.
 
 **Retrieval** (`paperlens/retrieval.py`)
 - BM25 catches exact terms (model names, numbers, dataset names); dense embeddings catch paraphrases. Rankings are merged with Reciprocal Rank Fusion.
@@ -55,10 +55,16 @@ python -m eval.run_eval --compare          # ablation: BM25 / dense / hybrid / h
 python -m eval.run_eval --judge            # answers + LLM-as-judge faithfulness (needs GROQ_API_KEY)
 ```
 
+Retrieval ablation on the 26 answerable questions (from the CI run summary):
+
 | Retrieval setup | evidence@5 | paper@5 | MRR |
 |---|---|---|---|
-| BM25 only | 92% | 100% | 0.78 |
-| Hybrid + rerank | *see the latest CI run* | | |
+| BM25 only | 92% | 100% | 0.81 |
+| Dense only (BGE-small) | 73% | 100% | 0.60 |
+| Hybrid (BM25 + dense, RRF) | 81% | 100% | 0.69 |
+| **Hybrid + cross-encoder rerank (deployed)** | **92%** | **100%** | **0.83** |
+
+What this shows: on technical papers full of exact numbers and model names ("0.37 bits", "PaLM 540B"), dense embeddings alone retrieve noticeably worse than BM25, and naive fusion lets the weaker ranker pull the stronger one down. The cross-encoder reranker reads each question and passage together, recovers the loss, and gives the best ranking quality overall. The two remaining misses are chain-of-thought questions whose supporting numbers sit in figure-heavy pages where text extraction is noisy.
 
 - **evidence@5**: a top-5 passage from the right paper contains the exact supporting text
 - **paper@5**: the right paper is in the top 5
