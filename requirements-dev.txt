@@ -1,0 +1,4 @@
+-r requirements.txt
+pypdf>=5.0        # PDF text extraction (index build only)
+pytest>=8.0
+reportlab>=4.0    # generates synthetic PDFs for tests

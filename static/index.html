@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaperLens · Ask questions about AI research papers</title>
+  <meta name="description" content="Ask questions about 10 influential AI papers and get answers cited down to the page. A production RAG system by Waheed Iqbal.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #e8eef2; --panel: #f7fafc; --ink: #14263a; --muted: #536477; --rule: #c6d2db;
+      --accent: #5b3fd9; --accent-soft: rgba(91, 63, 217, .1); --ok: #0d7f73; --warn: #a65f00;
+      --display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+      --body: "IBM Plex Sans", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1.0625rem/1.6 var(--body); }
+    a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 2px; }
+    a:hover { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem); }
+
+    header { padding: 1.75rem 0 0; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+    .brand { font: 800 1.35rem var(--display); }
+    header nav { display: flex; gap: 1.25rem; }
+    header nav a { text-decoration: none; color: var(--muted); font-weight: 500; }
+
+    .intro { padding: 2.5rem 0 1.5rem; max-width: 46rem; }
+    h1 { font: 800 clamp(2rem, 3.6vw + .6rem, 3.1rem)/1.08 var(--display); letter-spacing: -.02em; margin: 0 0 1rem; }
+    .intro p { margin: 0; color: var(--muted); font-size: 1.1rem; }
+
+    .ask { background: var(--panel); border: 1px solid var(--rule); border-radius: 20px; padding: clamp(1rem, 3vw, 1.75rem);
+           box-shadow: 0 24px 48px -36px rgba(20, 38, 58, .5); }
+    form { display: flex; gap: .6rem; }
+    #q { flex: 1; min-width: 0; font: inherit; font-size: 1.1rem; padding: .9rem 1.1rem; border: 1.5px solid var(--rule); border-radius: 14px; background: #fff; color: var(--ink); }
+    #q:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    #go { font: 600 1.05rem var(--body); color: #fff; background: var(--accent); border: 0; border-radius: 14px; padding: 0 1.6rem; cursor: pointer; }
+    #go:disabled { opacity: .55; cursor: wait; }
+
+    .row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; margin-top: 1rem; }
+    .row-label { color: var(--muted); font-size: .9rem; margin-right: .25rem; }
+    .chip { font: 500 .88rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 999px; padding: .3rem .8rem; cursor: pointer; }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+    .result { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2rem; padding: 2rem 0 3rem; }
+    .result[hidden] { display: none; }
+    .answer h2, .sources h2 { font: 700 1.05rem var(--display); margin: 0 0 .75rem; color: var(--muted); }
+    #answer { font-size: 1.12rem; line-height: 1.7; max-width: 62ch; }
+    #answer p { margin: 0 0 .9rem; }
+    #answer ul { margin: 0 0 .9rem; padding-left: 1.2rem; }
+    .cite { font: 600 .78rem var(--body); color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 6px; padding: .05rem .38rem; margin: 0 .08rem; cursor: pointer; vertical-align: .12rem; }
+    .cite:hover, .cite.on { background: var(--accent); color: #fff; }
+    .meta { margin-top: 1rem; font-size: .88rem; color: var(--muted); }
+    .flag { color: var(--warn); }
+    .thinking { color: var(--muted); }
+
+    .src { border-left: 3px solid var(--rule); padding: .2rem 0 .2rem 1rem; margin-bottom: 1.1rem; transition: border-color .2s; }
+    .src.on { border-left-color: var(--accent); }
+    .src .head { display: flex; gap: .6rem; align-items: baseline; }
+    .src .n { font: 700 .85rem var(--body); color: var(--accent); }
+    .src .title { font-weight: 600; line-height: 1.35; }
+    .src .where { font-size: .88rem; color: var(--muted); margin: .2rem 0 .35rem; }
+    .src .snip { font-size: .92rem; color: var(--ink); margin: 0; opacity: .85; }
+    .src.unused { opacity: .55; }
+
+    footer { border-top: 1px solid var(--rule); padding: 2rem 0 3rem; color: var(--muted); font-size: .92rem; }
+    footer ul { padding-left: 1.1rem; columns: 2; column-gap: 2.5rem; }
+    footer li { margin-bottom: .3rem; break-inside: avoid; }
+
+    @media (max-width: 860px) {
+      .result { grid-template-columns: 1fr; }
+      footer ul { columns: 1; }
+      form { flex-direction: column; }
+      #go { padding: .8rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .src { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="brand">PaperLens</span>
+      <nav>
+        <a href="https://github.com/Waheediqbal-developer/paperlens">Code</a>
+        <a href="/docs">API</a>
+        <a href="https://waheediqbal-developer.github.io">Waheed Iqbal</a>
+      </nav>
+    </header>
+
+    <section class="intro">
+      <h1>Ask ten landmark AI papers a question. Get the answer with the page it came from.</h1>
+      <p>A retrieval-augmented generation system over papers on reasoning, agents, fine-tuning, alignment and retrieval. Every sentence is cited, and every citation opens the exact PDF page.</p>
+    </section>
+
+    <section class="ask" aria-label="Ask a question">
+      <form id="form">
+        <label for="q" style="position:absolute;left:-999px">Your question</label>
+        <input id="q" maxlength="400" autocomplete="off" placeholder="e.g. How does QLoRA reduce memory use?">
+        <button id="go" type="submit">Ask</button>
+      </form>
+      <div class="row" id="examples">
+        <span class="row-label">Try</span>
+      </div>
+      <div class="row" id="filters">
+        <span class="row-label">Search in</span>
+        <button type="button" class="chip" data-all aria-pressed="true">All papers</button>
+      </div>
+    </section>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <div class="answer">
+        <h2>Answer</h2>
+        <div id="answer"></div>
+        <p class="meta" id="meta"></p>
+      </div>
+      <div class="sources">
+        <h2>Sources</h2>
+        <div id="sources"></div>
+      </div>
+    </section>
+
+    <footer>
+      <p>The collection, all licensed CC BY 4.0 and credited to their authors:</p>
+      <ul id="papers"></ul>
+      <p>Built by <a href="https://waheediqbal-developer.github.io">Waheed Iqbal</a>. Hybrid BM25 and BGE embedding search, cross-encoder reranking, cited answers from an LLM.</p>
+    </footer>
+  </div>
+
+<script>
+const EXAMPLES = [
+  "How does QLoRA reduce memory use?",
+  "How does DPO differ from RLHF with a reward model?",
+  "What attention changes does Mistral 7B make?",
+  "Compare RAPTOR and GraphRAG.",
+  "How does ReAct combine reasoning and acting?",
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let papers = [], selected = new Set();
+
+function renderAnswer(text) {
+  // Escape first, then add structure: bullets, paragraphs, bold and clickable [n] citations.
+  return esc(text).split(/\n{2,}/).map(block => {
+    const lines = block.split("\n");
+    const fmt = s => s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+                      .replace(/\[(\d{1,2})\]/g, '<button class="cite" type="button" data-n="$1" aria-label="Source $1">$1</button>');
+    if (lines.every(l => /^\s*[-*•]\s+/.test(l)))
+      return "<ul>" + lines.map(l => `<li>${fmt(l.replace(/^\s*[-*•]\s+/, ""))}</li>`).join("") + "</ul>";
+    return `<p>${fmt(lines.join(" "))}</p>`;
+  }).join("");
+}
+
+function highlight(n) {
+  document.querySelectorAll(".cite, .src").forEach(el => el.classList.toggle("on", el.dataset.n === String(n)));
+  const card = document.querySelector(`.src[data-n="${n}"]`);
+  if (card) card.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+async function ask(question) {
+  question = question.trim();
+  if (question.length < 3) return;
+  $("q").value = question;
+  $("go").disabled = true;
+  $("result").hidden = false;
+  $("answer").innerHTML = '<p class="thinking">Searching the papers…</p>';
+  $("sources").innerHTML = ""; $("meta").textContent = "";
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, papers: selected.size ? [...selected] : null }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Request failed (${res.status})`);
+
+    $("answer").innerHTML = renderAnswer(data.answer);
+    const used = new Set(data.citations.map(c => c.n));
+    $("sources").innerHTML = data.sources.map(s => `
+      <article class="src ${used.has(s.n) ? "" : "unused"}" data-n="${s.n}">
+        <div class="head"><span class="n">${s.n}</span><span class="title">${esc(s.title)}</span></div>
+        <p class="where">${esc(s.authors)} ${s.year ?? ""} · page ${s.page}${s.section ? " · " + esc(s.section) : ""}
+          ${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">Open page ${s.page}</a>` : ""}</p>
+        <p class="snip">${esc(s.snippet)}</p>
+      </article>`).join("") || "<p>No passages matched.</p>";
+    const t = data.timings_ms || {};
+    $("meta").innerHTML = `${esc(data.stages.join(" → "))} · ${t.total ?? "?"} ms${data.cached ? " (cached)" : ""}` +
+      (data.grounded ? "" : ' · <span class="flag">answer has no citations; treat with care</span>');
+  } catch (err) {
+    $("answer").innerHTML = `<p class="flag">${esc(err.message)}</p>`;
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+$("form").addEventListener("submit", e => { e.preventDefault(); ask($("q").value); });
+$("examples").append(...EXAMPLES.map(q => Object.assign(document.createElement("button"),
+  { type: "button", className: "chip", textContent: q, onclick: () => ask(q) })));
+document.addEventListener("click", e => { if (e.target.classList.contains("cite")) highlight(e.target.dataset.n); });
+
+fetch("/api/papers").then(r => r.json()).then(list => {
+  papers = list;
+  const all = document.querySelector("[data-all]");
+  const chips = list.map(p => {
+    const b = Object.assign(document.createElement("button"),
+      { type: "button", className: "chip", textContent: p.title.split(":")[0], title: p.title });
+    b.setAttribute("aria-pressed", "false");
+    b.onclick = () => {
+      selected.has(p.id) ? selected.delete(p.id) : selected.add(p.id);
+      b.setAttribute("aria-pressed", selected.has(p.id));
+      all.setAttribute("aria-pressed", selected.size === 0);
+    };
+    return b;
+  });
+  all.onclick = () => { selected.clear(); chips.forEach(c => c.setAttribute("aria-pressed", "false")); all.setAttribute("aria-pressed", "true"); };
+  $("filters").append(...chips);
+  $("papers").innerHTML = list.map(p =>
+    `<li><a href="https://arxiv.org/abs/${esc(p.arxiv)}">${esc(p.title)}</a>, ${esc(p.authors)} (${p.year}), ${esc(p.license)}</li>`).join("");
+}).catch(() => {});
+</script>
+</body>
+</html>
