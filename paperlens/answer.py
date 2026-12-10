@@ -25,6 +25,12 @@ Sources:
 
 NOT_FOUND = "The papers in this collection don't answer that."
 CITE_RE = re.compile(r"\[(\d{1,2})\]")
+GROUPED_CITE_RE = re.compile(r"\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]")
+
+
+def normalize_citations(text: str) -> str:
+    """Models sometimes write [1, 2]; rewrite it as [1][2] so every citation is checked and clickable."""
+    return GROUPED_CITE_RE.sub(lambda m: "".join(f"[{n}]" for n in re.split(r"\s*[,;]\s*", m.group(1))), text)
 
 
 @dataclass
@@ -73,6 +79,7 @@ def answer_question(question: str, index: Index, llm: LLMClient, papers: dict[st
         {"role": "user", "content": question},
     ], temperature=0.1)
     timings["generate"] = round((time.perf_counter() - t) * 1000)
+    text = normalize_citations(text)
 
     cited = [int(n) for n in CITE_RE.findall(text)]
     valid = [n for n in dict.fromkeys(cited) if 1 <= n <= len(sources)]

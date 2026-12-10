@@ -110,3 +110,10 @@ def test_api(monkeypatch):
 
     assert client.post("/api/ask", json={"question": "x", "papers": None}).status_code == 422
     assert client.post("/api/ask", json={**q, "papers": ["nope"]}).status_code == 422
+
+
+def test_grouped_citations_are_split():
+    from paperlens.answer import normalize_citations
+    assert normalize_citations("SWA helps [1, 2]. GQA too [3;4].") == "SWA helps [1][2]. GQA too [3][4]."
+    ans = answer_question("alpha routing", Index(), FakeLLM("Routing uses experts [1, 2]."), PAPERS)
+    assert "[1][2]" in ans.answer and len(ans.citations) >= 1
