@@ -93,8 +93,8 @@ Or with Docker: `docker build -t paperlens . && docker run -p 8000:8000 -e GROQ_
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GROQ_API_KEY` / `GROQ_MODEL` | – / `openai/gpt-oss-120b` | Primary LLM |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | – / `gemini-2.5-flash` | Fallback LLM |
+| `GROQ_API_KEY` / `GROQ_MODEL` | – / `openai/gpt-oss-120b,openai/gpt-oss-20b` | Primary LLM (comma-separated models are tried in order) |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | – / `gemini-flash-latest,...` | Fallback LLM |
 | `USE_DENSE`, `USE_RERANK` | `1` | Turn retrieval stages on or off |
 | `TOP_K`, `CANDIDATES`, `MAX_PER_PAPER` | `5`, `20`, `3` | Retrieval sizes |
 | `ALLOWED_ORIGINS` | portfolio site | CORS allow-list for calling the API from other sites |
