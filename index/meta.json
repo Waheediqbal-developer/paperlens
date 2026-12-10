@@ -1,8 +1,8 @@
 {
-  "chunks": 674,
+  "chunks": 677,
   "chunk_words": 220,
   "chunk_overlap": 40,
-  "embed_model": null,
-  "built_at": "2026-11-25T11:19:50Z",
-  "build_seconds": 5.3
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "built_at": "2026-12-10T08:08:47Z",
+  "build_seconds": 107.8
 }
