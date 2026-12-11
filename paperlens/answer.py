@@ -26,10 +26,13 @@ Sources:
 NOT_FOUND = "The papers in this collection don't answer that."
 CITE_RE = re.compile(r"\[(\d{1,2})\]")
 GROUPED_CITE_RE = re.compile(r"\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})+)\]")
+# Some models cite in their own markup, e.g. 【1†L1-L4】 or 【2】; keep only the source number.
+LENTICULAR_CITE_RE = re.compile(r"【\s*(\d{1,2})(?:†[^】]*)?\s*】")
 
 
 def normalize_citations(text: str) -> str:
-    """Models sometimes write [1, 2]; rewrite it as [1][2] so every citation is checked and clickable."""
+    """Rewrite [1, 2] as [1][2], and 【1†L1-L4】 as [1], so every citation is checked and clickable."""
+    text = LENTICULAR_CITE_RE.sub(r"[\1]", text)
     return GROUPED_CITE_RE.sub(lambda m: "".join(f"[{n}]" for n in re.split(r"\s*[,;]\s*", m.group(1))), text)
 
 

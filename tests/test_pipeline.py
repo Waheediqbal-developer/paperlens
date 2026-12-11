@@ -115,5 +115,6 @@ def test_api(monkeypatch):
 def test_grouped_citations_are_split():
     from paperlens.answer import normalize_citations
     assert normalize_citations("SWA helps [1, 2]. GQA too [3;4].") == "SWA helps [1][2]. GQA too [3][4]."
+    assert normalize_citations("Saves 3 GB【1†L1-L4】【3†L1-L3】. NF4【2】.") == "Saves 3 GB[1][3]. NF4[2]."
     ans = answer_question("alpha routing", Index(), FakeLLM("Routing uses experts [1, 2]."), PAPERS)
     assert "[1][2]" in ans.answer and len(ans.citations) >= 1
